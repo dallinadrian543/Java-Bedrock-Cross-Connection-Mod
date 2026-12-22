@@ -4,6 +4,7 @@ plugins {
 }
 
 val modId = property("mod_id") as String
+val modName = property("mod_name") as String
 val modVersion = property("mod_version") as String
 val minecraftVersion = property("minecraft_version") as String
 val neoforgeVersion = property("neoforge_version") as String
@@ -72,7 +73,7 @@ tasks.named<ProcessResources>("processResources") {
 
     val replaceProps = mapOf(
         "mod_id" to modId,
-        "mod_name" to (property("mod_name") as String),
+        "mod_name" to modName,
         "mod_version" to project.version.toString(),
         "minecraft_version" to minecraftVersion,
         "neoforge_version" to neoforgeVersion
@@ -92,7 +93,7 @@ tasks.named<Jar>("jar") {
     from(rootProject.file("../THIRD_PARTY_NOTICES.md"))
     manifest {
         attributes(
-            "Specification-Title" to (property("mod_name") as String),
+            "Specification-Title" to modName,
             "Specification-Vendor" to "dallinadrian543",
             "Specification-Version" to "1",
             "Implementation-Title" to project.name,
