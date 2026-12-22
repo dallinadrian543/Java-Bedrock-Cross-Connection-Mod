@@ -1,0 +1,26 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "pack.name",
+    "description": "pack.description",
+    "uuid": "7f3c9a4e-5d8b-4e12-9a67-2c4f8e1b3d05",
+    "version": [1, 0, 0],
+    "min_engine_version": [1, 21, 0]
+  },
+  "modules": [
+    {
+      "description": "Cross-connection Bedrock resource pack assets for Geyser-NeoForge servers",
+      "type": "resources",
+      "uuid": "c4a2e81b-6f93-4b50-8d24-9e7a1f5c6b28",
+      "version": [1, 0, 0]
+    }
+  ],
+  "metadata": {
+    "authors": [
+      "dallinadrian543",
+      "GeyserMC"
+    ],
+    "license": "GPL-3.0-only",
+    "url": "https://github.com/dallinadrian543/JavaBedrockCrossConnectionNeoForgeMod"
+  }
+}

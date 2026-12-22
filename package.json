@@ -1,0 +1,13 @@
+{
+  "name": "java-bedrock-cross-connection-neoforge-mod",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Combined Minecraft Java/Bedrock cross-connection NeoForge mod workspace with GitHub Actions build pipeline",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "build": "node --check server.mjs",
+    "lint": "node --check server.mjs"
+  }
+}

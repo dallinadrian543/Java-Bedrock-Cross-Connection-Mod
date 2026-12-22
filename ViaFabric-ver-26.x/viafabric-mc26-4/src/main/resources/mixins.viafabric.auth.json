@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "compatibilityLevel": "JAVA_25",
+  "package": "com.viaversion.fabric.mixin.auth",
+  "mixins": [
+    "MixinConnectionAccessor",
+    "MixinServerLoginPacketListenerImpl",
+    "MixinServerLoginPacketListenerImplAuthenticator"
+  ],
+  "client": [
+    "client.MixinClientHandshakePacketListenerImpl"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

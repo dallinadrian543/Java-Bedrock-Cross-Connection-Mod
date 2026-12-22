@@ -1,0 +1,6 @@
+id: thirdpartycosmetics
+name: ThirdPartyCosmetics
+main: org.geysermc.extension.thirdpartycosmetics.ThirdPartyCosmetics
+api: 2.12.2
+version: 1.0.0
+authors: [rtm516]

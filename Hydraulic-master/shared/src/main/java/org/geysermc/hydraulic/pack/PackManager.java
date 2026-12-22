@@ -1,0 +1,342 @@
+package org.geysermc.hydraulic.pack;
+
+import com.google.common.collect.ListMultimap;
+import com.google.common.collect.Maps;
+import com.google.common.collect.Multimap;
+import com.google.common.collect.MultimapBuilder;
+import com.mojang.logging.LogUtils;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import org.geysermc.event.Event;
+import org.geysermc.geyser.api.GeyserApi;
+import org.geysermc.hydraulic.Constants;
+import org.geysermc.hydraulic.HydraulicImpl;
+import org.geysermc.hydraulic.pack.context.PackEventContext;
+import org.geysermc.hydraulic.pack.context.PackPostProcessContext;
+import org.geysermc.hydraulic.pack.context.PackPreProcessContext;
+import org.geysermc.hydraulic.pack.converter.CustomModelConverter;
+import org.geysermc.hydraulic.pack.converter.UvLockModelConverter;
+import org.geysermc.hydraulic.pack.modules.MetadataPackModule;
+import org.geysermc.hydraulic.platform.mod.ModInfo;
+import org.geysermc.pack.converter.PackConverter;
+import org.geysermc.pack.converter.pipeline.AssetConverters;
+import org.geysermc.pack.converter.pipeline.ConverterPipeline;
+import org.geysermc.pack.converter.type.model.ModelStitcher;
+import org.geysermc.pack.converter.util.NioDirectoryFileTreeReader;
+import org.geysermc.pack.converter.util.VanillaPackProvider;
+import org.jetbrains.annotations.NotNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import team.unnamed.creative.ResourcePack;
+import team.unnamed.creative.model.Model;
+import team.unnamed.creative.serialize.minecraft.MinecraftResourcePackReader;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.ServiceLoader;
+import java.util.Set;
+import java.util.stream.Stream;
+
+/**
+ * Manages packs within Hydraulic. Most of the pack conversion
+ * management is done within this class, and it is also responsible
+ * for loading the packs onto the server.
+ */
+public class PackManager {
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    static final Set<String> IGNORED_MODS = Set.of(
+            // Fabric
+            "geyser-fabric",
+            "fabric-permissions-api-v0",
+
+            // NeoForge
+            "geyser-neoforge",
+            "neoforge",
+            "minecraft",
+
+            // Common
+            "floodgate",
+            "mixinextras",
+            "cloud"
+    );
+
+    private final HydraulicImpl hydraulic;
+    private final Path vanillaPath;
+    private final List<PackModule<?>> modules = new ArrayList<>();
+
+    private final ListMultimap<String, ModInfo> namespacesToMods = MultimapBuilder.hashKeys().arrayListValues(1).build();
+    private final ListMultimap<String, Identifier> modsToBlocks = MultimapBuilder.hashKeys().arrayListValues().build();
+    private final ListMultimap<String, Identifier> modsToItems = MultimapBuilder.hashKeys().arrayListValues().build();
+
+    private List<ConverterPipeline<?, ?>> packConverters;
+    private ModelStitcher.Provider modelProvider;
+    private ResourcePack vanillaPack;
+
+    public PackManager(HydraulicImpl hydraulic) {
+        this.hydraulic = hydraulic;
+        this.vanillaPath = hydraulic.dataFolder(Constants.MOD_ID).resolve("cache/vanilla-assets.zip");
+    }
+
+    /**
+     * Initializes the pack manager.
+     */
+    public void initialize() {
+        initializeModLookups();
+
+        final Collection<ModInfo> mods = this.hydraulic.mods();
+        final Collection<ModInfo> allMods = this.hydraulic.allMods();
+        final Map<String, List<ResourcePack>> modPacks = Maps.newHashMapWithExpectedSize(allMods.size());
+        for (final ModInfo mod : allMods) {
+            modPacks.put(
+                mod.id(),
+                mod.roots()
+                    .stream()
+                    .map(path -> MinecraftResourcePackReader.minecraft().read(NioDirectoryFileTreeReader.read(path)))
+                    .toList()
+            );
+        }
+
+        try {
+            Files.createDirectories(this.getVanillaPath().getParent());
+        } catch (IOException e) {
+            LOGGER.error("Failed to create cache dir");
+        }
+
+        VanillaPackProvider.create(
+                this.getVanillaPath(),
+                SharedConstants.getCurrentVersion().id(),
+                new PackLogListener(LOGGER)
+        );
+
+        this.vanillaPack = MinecraftResourcePackReader.minecraft().readFromZipFile(this.getVanillaPath());
+        this.modelProvider = createModelProvider(allMods, modPacks, this.vanillaPack);
+
+        this.packConverters = new ArrayList<>(AssetConverters.converters(hydraulic.isDev()));
+        this.packConverters.remove(AssetConverters.MODEL);
+        this.packConverters.remove(AssetConverters.MANIFEST);
+        this.packConverters.add(AssetConverters.create(
+                new CustomModelConverter(this.modelProvider),
+                AssetConverters.MODEL,
+                AssetConverters.MODEL
+        ));
+        this.packConverters.add(AssetConverters.create(
+                new UvLockModelConverter(this.modelProvider),
+                AssetConverters.MODEL,
+                AssetConverters.MODEL
+        ));
+
+        for (PackModule<?> module : ServiceLoader.load(PackModule.class)) {
+            this.modules.add(module);
+
+            GeyserApi.api().eventBus().register(this.hydraulic, module);
+            module.eventListeners().forEach((eventClass, listeners) -> {
+                GeyserApi.api().eventBus().subscribe(this.hydraulic, eventClass, this::callEvents);
+            });
+
+            for (ModInfo mod : mods) {
+                if (shouldIgnoreMod(mod)) {
+                    continue;
+                }
+
+                if (module.hasPreProcessors()) {
+                    try {
+                        module.preProcess0(new PackPreProcessContext(this.hydraulic, mod, module, modPacks.get(mod.id()), this.modelProvider, this.vanillaPack));
+                    } catch (Throwable t) {
+                        LOGGER.error("Failed to pre-process mod {} for module {}", mod.id(), module.getClass().getSimpleName(), t);
+                    }
+                }
+            }
+        }
+
+        GeyserApi.api().eventBus().register(this.hydraulic, new PackListener(this.hydraulic, this));
+    }
+
+    /**
+     * Creates the pack for the given mod.
+     *
+     * @param mod the mod to create the pack for
+     * @param packPath the path to the pack
+     * @return {@code true} if the pack was created, {@code false} otherwise
+     */
+    @SuppressWarnings({ "rawtypes", "unchecked" })
+    boolean createPack(@NotNull ModInfo mod, @NotNull Path packPath) {
+        List<ConverterPipeline<?, ?>> pipelines = new ArrayList<>(packConverters);
+        pipelines.add(AssetConverters.create(new MetadataPackModule(mod)));
+        for (PackModule<?> module : this.modules) {
+            pipelines.addAll(module.converters(mod));
+        }
+
+        PackConverter converter = new PackConverter()
+                .packName(mod.name())
+                .logListener(new PackLogListener(LoggerFactory.getLogger(LOGGER.getName() + "/" + mod.id())))
+                .converters(pipelines)
+                .output(packPath)
+                .vanillaPackPath(vanillaPath)
+                .vanillaPackVersion(SharedConstants.getCurrentVersion().id())
+                .textureSubdirectory(mod.namespace())
+                .packageHandler(new PackPackager());
+
+        converter.postProcessor((javaPack, bedrockPack) -> {
+            for (PackModule<?> module : this.modules) {
+                PackPostProcessContext context = new PackPostProcessContext(this.hydraulic, mod, module, converter, javaPack, bedrockPack, packPath, modelProvider);
+                if (!module.test(context)) {
+                    continue;
+                }
+
+                module.postProcess0(context);
+            }
+        });
+
+        try {
+            for (final Path root : mod.roots()) {
+                converter.input(root, false).convert();
+            }
+        } catch (IOException ex) {
+            LOGGER.error("Failed to convert mod {} to pack", mod.id(), ex);
+            return false;
+        }
+
+        // Now export the pack
+        try {
+            converter.pack();
+        } catch (IOException ex) {
+            LOGGER.error("Failed to export pack for mod {}", mod.id(), ex);
+        }
+
+        return Files.exists(packPath);
+    }
+
+    private void callEvents(@NotNull Event event) {
+        for (ModInfo mod : this.hydraulic.mods()) {
+            if (shouldIgnoreMod(mod)) {
+                continue;
+            }
+
+            this.callEvent(mod, event);
+        }
+    }
+
+    @SuppressWarnings({ "rawtypes", "unchecked" })
+    private void callEvent(@NotNull ModInfo mod, @NotNull Event event) {
+        for (PackModule<?> module : this.modules) {
+            module.call(event.getClass(), new PackEventContext(this.hydraulic, mod, module, event));
+        }
+    }
+
+    private void initializeModLookups() {
+        // Step 1: Lookup which namespaces are contained by which mods
+        final Multimap<String, ModInfo> namespacesToMods = this.namespacesToMods;
+        namespacesToMods.clear();
+        for (final ModInfo mod : hydraulic.mods()) {
+            for (final Path root : mod.roots()) {
+                final Path assets = root.resolve("assets");
+                if (!Files.isDirectory(assets)) continue;
+                try (Stream<Path> stream = Files.list(assets)) {
+                    stream.filter(Files::isDirectory)
+                        .map(Path::getFileName)
+                        .map(Path::toString)
+                        .filter(namespace -> !namespace.equals("minecraft"))
+                        .forEach(namespace -> namespacesToMods.put(namespace, mod));
+                } catch (IOException e) {
+                    LOGGER.error("Failed to list namespaces for mod {}", mod.id(), e);
+                }
+            }
+        }
+
+        // Step 2: Use namespace information to lookup which mods contain what block and item models
+        this.modsToBlocks.clear();
+        BuiltInRegistries.BLOCK.keySet().stream()
+            .filter(id -> !id.getNamespace().equals("minecraft"))
+            .forEach(id -> this.registerAssetOwner(this.modsToBlocks, id, id, "blockstates", "block state"));
+
+        this.modsToItems.clear();
+        BuiltInRegistries.ITEM.keySet().stream()
+            .filter(id -> !id.getNamespace().equals("minecraft"))
+            .forEach(id -> Optional.ofNullable(BuiltInRegistries.ITEM.getValue(id).components().get(DataComponents.ITEM_MODEL))
+                .ifPresentOrElse(
+                    model -> this.registerAssetOwner(this.modsToItems, id, model, "items", "item"),
+                    () -> LOGGER.warn("Failed to find item model component for item {}, skipping", id)
+                ));
+    }
+
+    /**
+     * Finds which mod provides the asset file for a block or item, and adds the mapping to {@code target}.
+     *
+     * @param target mod ID to entry map to record into
+     * @param id the registry ID being looked up
+     * @param assetId the asset to look for
+     * @param assetType the asset directory, e.g. {@code blockstates} or {@code items}
+     * @param description entry type name used when logging
+     */
+    private void registerAssetOwner(Multimap<String, Identifier> target, Identifier id, Identifier assetId, String assetType, String description) {
+        final String assetPath = "assets/" + assetId.getNamespace() + "/" + assetType + "/" + assetId.getPath() + ".json";
+        this.namespacesToMods.get(id.getNamespace()).stream()
+            .filter(mod -> mod.resolveFile(assetPath) != null)
+            .findFirst()
+            .ifPresentOrElse(
+                mod -> target.put(mod.id(), id),
+                () -> LOGGER.warn("Failed to find path for {} {}, skipping", description, id)
+            );
+    }
+
+    /**
+     * Creates a {@link ModelStitcher.Provider} that first searches mods, then the Vanilla pack.
+     *
+     * @param mods The mods to search through.
+     * @param modPacks A {@link Map} from mod ID to a {@link List} of {@link ResourcePack}s contained within that mod.
+     *                 There may be multiple {@link ResourcePack}s in a mod if there are multiple resource roots for the
+     *                 mod.
+     * @param vanillaResourcePack The Vanilla pack.
+     * @return A {@link ModelStitcher.Provider} that searches through mods and the Vanilla pack.
+     */
+    private static ModelStitcher.Provider createModelProvider(
+        Collection<ModInfo> mods,
+        Map<String, List<ResourcePack>> modPacks,
+        ResourcePack vanillaResourcePack
+    ) {
+        final List<ResourcePack> flattenedPacks = mods.stream()
+            .map(ModInfo::id)
+            .map(modPacks::get)
+            .flatMap(List::stream)
+            .toList();
+
+        return key -> {
+            for (final ResourcePack pack : flattenedPacks) {
+                final Model model = pack.model(key);
+                if (model != null) {
+                    return model;
+                }
+            }
+            return vanillaResourcePack.model(key);
+        };
+    }
+
+    public boolean shouldIgnoreMod(ModInfo mod) {
+        return IGNORED_MODS.contains(mod.id()) || hydraulic.getConfig().ignoredMods().contains(mod.id());
+    }
+
+    public ListMultimap<String, ModInfo> getNamespacesToMods() {
+        return namespacesToMods;
+    }
+
+    public ListMultimap<String, Identifier> getModsToBlocks() {
+        return modsToBlocks;
+    }
+
+    public ListMultimap<String, Identifier> getModsToItems() {
+        return modsToItems;
+    }
+
+    public Path getVanillaPath() {
+        return vanillaPath;
+    }
+}

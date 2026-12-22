@@ -1,0 +1,5 @@
+pack.name=Java-Bedrock CrossConnect Pack
+pack.description=Companion Bedrock resource pack for JavaBedrockCrossConnectionNeoForgeMod servers via Geyser (MC Java 26.3 / Bedrock 26.40-26.71).
+crossconnect.tip.emote=Use any Bedrock emote to swap your main hand and offhand items (EmoteOffhandExtension).
+crossconnect.tip.cosmetics=Third-party Java capes and ears are bridged automatically via ThirdPartyCosmetics.
+crossconnect.tip.hydraulic=Custom modded NeoForge blocks and items are translated by Hydraulic and PackConverter.

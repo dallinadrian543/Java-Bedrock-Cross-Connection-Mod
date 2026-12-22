@@ -1,0 +1,54 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="GPL-3.0-only"
+issueTrackerURL="https://github.com/dallinadrian543/JavaBedrockCrossConnectionNeoForgeMod/issues"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="dallinadrian543, GeyserMC, Su5eD, ViaVersion"
+displayURL="https://github.com/dallinadrian543/JavaBedrockCrossConnectionNeoForgeMod"
+description='''Combined Minecraft Java/Bedrock cross-connection NeoForge mod bundling Geyser-NeoForge, Hydraulic (with PackConverter), Floodgate-NeoForge, and Geyser extensions (EmoteOffhand, ThirdPartyCosmetics, optional GeyserConnect).'''
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="[26.3.0.0-beta,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="[26.3,26.4)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="geyser_neoforge"
+    type="optional"
+    versionRange="*"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="hydraulic"
+    type="optional"
+    versionRange="*"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="floodgate"
+    type="optional"
+    versionRange="*"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="connector"
+    type="optional"
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"

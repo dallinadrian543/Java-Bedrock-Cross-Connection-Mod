@@ -1,0 +1,40 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="GPL-3.0-only"
+issueTrackerURL="https://github.com/dallinadrian543/JavaBedrockCrossConnectionNeoForgeMod/issues"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="dallinadrian543, GeyserMC, Su5eD"
+displayURL="https://github.com/dallinadrian543/JavaBedrockCrossConnectionNeoForgeMod"
+description='''Client-side NeoForge companion mod for connecting to JavaBedrockCrossConnectionNeoForgeMod MC 26.3 servers.'''
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="[26.3.0.0-beta,)"
+    ordering="NONE"
+    side="CLIENT"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="[26.3,26.4)"
+    ordering="NONE"
+    side="CLIENT"
+
+[[dependencies.${mod_id}]]
+    modId="hydraulic"
+    type="optional"
+    versionRange="*"
+    ordering="AFTER"
+    side="CLIENT"
+
+[[dependencies.${mod_id}]]
+    modId="connector"
+    type="optional"
+    versionRange="*"
+    ordering="NONE"
+    side="CLIENT"

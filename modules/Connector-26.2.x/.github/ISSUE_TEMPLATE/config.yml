@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 💬 Discord
+    url: https://discord.sinytra.org
+    about: Join us on discord! Please direct tech support / modpack issues here.
+  - name: 📖 GitHub Discussions
+    url: https://github.com/Sinytra/Connector/discussions
+    about: Please look here for frequently asked questions and questions on how to use Connector.

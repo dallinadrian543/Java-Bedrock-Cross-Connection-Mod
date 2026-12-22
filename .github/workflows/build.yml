@@ -1,0 +1,435 @@
+name: Build Multi-Target Mods & Bedrock Pack
+
+on:
+  push:
+    branches: [ main, master ]
+    paths-ignore:
+      - 'README.md'
+      - 'LICENSE'
+      - 'THIRD_PARTY_NOTICES.md'
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MC_SERVER_VERSION: '26.3'
+  NEOFORGE_VERSION: '26.3.0.119'
+  FLOODGATE_NEOFORGE_URL: 'https://cdn.modrinth.com/data/bWrNNfkb/versions/9mryDssz/Floodgate-Neoforge-2.2.7-b69.jar'
+  FLOODGATE_NEOFORGE_FILE: 'Floodgate-Neoforge-2.2.7-b69.jar'
+  FLOODGATE_NEOFORGE_VERSION: '2.2.7-b69'
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. Bedrock Resource Pack (.zip)
+  # ---------------------------------------------------------------------------
+  bedrock-pack:
+    name: Build Bedrock Resource Pack (.zip)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate & package bedrock-pack into .zip
+        run: |
+          python3 bedrock-pack/scripts/build_pack.py --output dist/bedrock/JavaBedrockCrossConnection-BedrockPack-1.0.0.zip
+          ls -lh dist/bedrock/
+
+      - name: Upload Bedrock resource pack (.zip)
+        uses: actions/upload-artifact@v4
+        with:
+          name: bedrock-resource-pack-zip
+          path: dist/bedrock/*.zip
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  # 2. NeoForge Server (Latest Aligned: MC 26.3 / NeoForge 26.3.0.119)
+  # ---------------------------------------------------------------------------
+  neoforge-server:
+    name: Build NeoForge Server (MC 26.3)
+    needs: bedrock-pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Bedrock resource pack (.zip) to embed in server JAR
+        uses: actions/download-artifact@v4
+        with:
+          name: bedrock-resource-pack-zip
+          path: server-neoforge/libs/packs
+
+      - name: Setup JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.0'
+
+      - name: Ensure Gradle wrappers are executable
+        run: find modules -name gradlew -exec chmod +x {} +
+
+      - name: Prepare staging directories
+        run: |
+          rm -rf dist/server-individual server-neoforge/libs/jarjar server-neoforge/libs/extensions server-neoforge/libs/extensions-optional
+          mkdir -p dist/server-individual server-neoforge/libs/jarjar server-neoforge/libs/extensions server-neoforge/libs/extensions-optional
+
+      - name: Build Geyser-NeoForge & publish Geyser api/common/core to mavenLocal
+        working-directory: modules/Geyser-master
+        run: ./gradlew :neoforge:build :api:publishToMavenLocal :common:publishToMavenLocal :core:publishToMavenLocal --no-daemon --stacktrace
+
+      - name: Stage Geyser-NeoForge JAR
+        run: |
+          cp modules/Geyser-master/bootstrap/mod/neoforge/build/libs/Geyser-NeoForge.jar server-neoforge/libs/jarjar/Geyser-NeoForge.jar
+          cp modules/Geyser-master/bootstrap/mod/neoforge/build/libs/Geyser-NeoForge.jar dist/server-individual/Geyser-NeoForge.jar
+
+      - name: Build Hydraulic-NeoForge (includes PackConverter)
+        working-directory: modules/Hydraulic-master
+        run: ./gradlew :neoforge:build --no-daemon --stacktrace
+
+      - name: Stage Hydraulic-NeoForge JAR
+        run: |
+          cp modules/Hydraulic-master/neoforge/build/libs/hydraulic-neoforge.jar server-neoforge/libs/jarjar/hydraulic-neoforge.jar
+          cp modules/Hydraulic-master/neoforge/build/libs/hydraulic-neoforge.jar dist/server-individual/hydraulic-neoforge.jar
+
+      - name: Fetch matching Floodgate-NeoForge (MC 26.3)
+        run: |
+          curl -fsSL "$FLOODGATE_NEOFORGE_URL" -o "server-neoforge/libs/jarjar/$FLOODGATE_NEOFORGE_FILE"
+          cp "server-neoforge/libs/jarjar/$FLOODGATE_NEOFORGE_FILE" "dist/server-individual/$FLOODGATE_NEOFORGE_FILE"
+
+      - name: Build EmoteOffhandExtension
+        working-directory: modules/EmoteOffhandExtension-master
+        run: ./gradlew jar --no-daemon --stacktrace
+
+      - name: Stage EmoteOffhandExtension
+        run: |
+          cp modules/EmoteOffhandExtension-master/build/libs/EmoteOffhand.jar server-neoforge/libs/extensions/EmoteOffhandExtension.jar
+          cp modules/EmoteOffhandExtension-master/build/libs/EmoteOffhand.jar dist/server-individual/EmoteOffhandExtension.jar
+
+      - name: Build ThirdPartyCosmetics extension
+        working-directory: modules/ThirdPartyCosmetics-master
+        run: ./gradlew jar --no-daemon --stacktrace
+
+      - name: Stage ThirdPartyCosmetics
+        run: |
+          cp modules/ThirdPartyCosmetics-master/build/libs/ThirdPartyCosmetics.jar server-neoforge/libs/extensions/ThirdPartyCosmetics.jar
+          cp modules/ThirdPartyCosmetics-master/build/libs/ThirdPartyCosmetics.jar dist/server-individual/ThirdPartyCosmetics.jar
+
+      - name: Build GeyserConnect extension (optional)
+        id: geyserconnect
+        continue-on-error: true
+        working-directory: modules/GeyserConnect-master
+        run: ./gradlew jar --no-daemon --stacktrace
+
+      - name: Stage GeyserConnect (if built)
+        if: steps.geyserconnect.outcome == 'success'
+        run: |
+          cp modules/GeyserConnect-master/build/libs/GeyserConnect.jar server-neoforge/libs/extensions-optional/GeyserConnect.jar
+          cp modules/GeyserConnect-master/build/libs/GeyserConnect.jar dist/server-individual/GeyserConnect.jar
+
+      - name: Generate server NeoForge Jar-in-Jar metadata.json
+        run: |
+          python3 - << 'EOF'
+          import json, os
+
+          floodgate_file = os.environ["FLOODGATE_NEOFORGE_FILE"]
+          floodgate_version = os.environ["FLOODGATE_NEOFORGE_VERSION"]
+
+          entries = [
+              {
+                  "identifier": {"group": "org.geysermc.geyser", "artifact": "neoforge"},
+                  "version": {"range": "[2.0,)", "artifactVersion": "2.12.2-SNAPSHOT"},
+                  "path": "META-INF/jarjar/Geyser-NeoForge.jar",
+                  "isObfuscated": False,
+              },
+              {
+                  "identifier": {"group": "org.geysermc.hydraulic", "artifact": "neoforge"},
+                  "version": {"range": "[1.0,)", "artifactVersion": "1.0.0-SNAPSHOT"},
+                  "path": "META-INF/jarjar/hydraulic-neoforge.jar",
+                  "isObfuscated": False,
+              },
+              {
+                  "identifier": {"group": "org.geysermc.floodgate", "artifact": "neoforge"},
+                  "version": {"range": "[2.0,)", "artifactVersion": floodgate_version},
+                  "path": f"META-INF/jarjar/{floodgate_file}",
+                  "isObfuscated": False,
+              },
+          ]
+
+          with open("server-neoforge/libs/jarjar/metadata.json", "w", encoding="utf-8") as f:
+              json.dump({"jars": entries}, f, indent=2)
+          EOF
+
+      - name: Build combined NeoForge Server JAR
+        working-directory: server-neoforge
+        run: gradle build --no-daemon --stacktrace
+
+      - name: Verify combined NeoForge Server JAR contents
+        run: |
+          ls -lh server-neoforge/build/libs/
+          jar tf server-neoforge/build/libs/JavaBedrockCrossConnection-Server-NeoForge-*.jar | grep -E "META-INF/(neoforge.mods.toml|jarjar/)|assets/crossconnect/(extensions|packs)"
+
+      - name: Upload combined NeoForge Server JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: neoforge-server-mc26.3
+          path: server-neoforge/build/libs/JavaBedrockCrossConnection-Server-NeoForge-*.jar
+          if-no-files-found: error
+
+      - name: Upload individual server JARs & extensions
+        uses: actions/upload-artifact@v4
+        with:
+          name: neoforge-server-individual-mc26.3
+          path: dist/server-individual/*.jar
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  # 3. NeoForge Clients (as many versions as possible: MC 26.3 + MC 26.2)
+  # ---------------------------------------------------------------------------
+  neoforge-clients:
+    name: Build NeoForge Client (${{ matrix.label }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: client-mc26-3
+            label: MC 26.3 Combined Client
+            artifact: neoforge-client-mc26.3
+          - id: connector-mc26-2
+            label: MC 26.2 Sinytra Connector
+            artifact: neoforge-client-connector-mc26.2
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.0'
+
+      - name: Ensure Gradle wrappers are executable
+        run: find modules -name gradlew -exec chmod +x {} +
+
+      - name: Build MC 26.3 NeoForge Client bundle
+        if: matrix.id == 'client-mc26-3'
+        run: |
+          mkdir -p client-neoforge/libs/jarjar
+          (cd modules/Hydraulic-master && ./gradlew :neoforge:build --no-daemon --stacktrace)
+          cp modules/Hydraulic-master/neoforge/build/libs/hydraulic-neoforge.jar client-neoforge/libs/jarjar/hydraulic-neoforge.jar
+          cat > client-neoforge/libs/jarjar/metadata.json << 'EOF'
+          {
+            "jars": [
+              {
+                "identifier": { "group": "org.geysermc.hydraulic", "artifact": "neoforge" },
+                "version": { "range": "[1.0,)", "artifactVersion": "1.0.0-SNAPSHOT" },
+                "path": "META-INF/jarjar/hydraulic-neoforge.jar",
+                "isObfuscated": false
+              }
+            ]
+          }
+          EOF
+          (cd client-neoforge && gradle build --no-daemon --stacktrace)
+          mkdir -p dist/out
+          cp client-neoforge/build/libs/JavaBedrockCrossConnection-Client-NeoForge-*.jar dist/out/
+          cp modules/Hydraulic-master/neoforge/build/libs/hydraulic-neoforge.jar dist/out/
+
+      - name: Build MC 26.2 Sinytra Connector (for Fabric mods on NeoForge 26.2)
+        if: matrix.id == 'connector-mc26-2'
+        run: |
+          (cd modules/Connector-26.2.x && ./gradlew assemble --no-daemon --stacktrace)
+          mkdir -p dist/out
+          find modules/Connector-26.2.x/build/libs -maxdepth 1 -name '*.jar' ! -name '*-sources.jar' -exec cp {} dist/out/ \;
+
+      - name: Upload NeoForge client JAR(s)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/out/*.jar
+          if-no-files-found: warn
+
+  # ---------------------------------------------------------------------------
+  # 4. Fabric Clients (as many versions as possible: MC 26.1, 26.2, 26.3, 26.4)
+  # ---------------------------------------------------------------------------
+  fabric-clients:
+    name: Build Fabric Client (${{ matrix.label }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: viafabricplus-26-4
+            label: ViaFabricPlus MC 26.4.1 (joins 1.0-26.4.1 incl. 26.3)
+            dir: modules/ViaFabricPlus-ver-26.4
+            cmd: ./gradlew build --no-daemon --stacktrace
+            glob: build/libs/*.jar
+            artifact: fabric-client-viafabricplus-mc26.4
+          - id: viafabric-26-4
+            label: ViaFabric MC 26.4.1
+            dir: modules/ViaFabric-ver-26.x
+            cmd: ./gradlew :viafabric-mc26-4:build --no-daemon --stacktrace
+            glob: viafabric-mc26-4/build/libs/*.jar
+            artifact: fabric-client-viafabric-mc26.4
+          - id: viafabric-26-2
+            label: ViaFabric MC 26.2
+            dir: modules/ViaFabric-ver-26.x
+            cmd: ./gradlew :viafabric-mc26-2:build --no-daemon --stacktrace
+            glob: viafabric-mc26-2/build/libs/*.jar
+            artifact: fabric-client-viafabric-mc26.2
+          - id: viafabric-26-1
+            label: ViaFabric MC 26.1.x
+            dir: modules/ViaFabric-ver-26.x
+            cmd: ./gradlew :viafabric-mc26-1:build --no-daemon --stacktrace
+            glob: viafabric-mc26-1/build/libs/*.jar
+            artifact: fabric-client-viafabric-mc26.1
+          - id: geyser-fabric-26-3
+            label: Geyser-Fabric MC 26.3
+            dir: modules/Geyser-master
+            cmd: ./gradlew :fabric:build --no-daemon --stacktrace
+            glob: bootstrap/mod/fabric/build/libs/Geyser-Fabric.jar
+            artifact: fabric-client-geyser-mc26.3
+          - id: hydraulic-fabric-26-3
+            label: Hydraulic-Fabric MC 26.3
+            dir: modules/Hydraulic-master
+            cmd: ./gradlew :fabric:build --no-daemon --stacktrace
+            glob: fabric/build/libs/hydraulic-fabric.jar
+            artifact: fabric-client-hydraulic-mc26.3
+          - id: rainbow-26-3
+            label: Rainbow MC 26.3
+            dir: modules/Rainbow-master
+            cmd: ./gradlew build --no-daemon --stacktrace
+            glob: "**/build/libs/*.jar"
+            artifact: fabric-client-rainbow-mc26.3
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+
+      - name: Ensure Gradle wrapper is executable
+        run: chmod +x "${{ matrix.dir }}/gradlew"
+
+      - name: Build ${{ matrix.label }}
+        working-directory: ${{ matrix.dir }}
+        run: ${{ matrix.cmd }}
+
+      - name: Collect Fabric client JARs
+        run: |
+          mkdir -p dist/out
+          python3 - << 'EOF'
+          import glob, os, shutil
+          pattern = os.path.join("${{ matrix.dir }}", "${{ matrix.glob }}")
+          for p in glob.glob(pattern, recursive=True):
+              name = os.path.basename(p)
+              if any(skip in name for skip in ("-sources", "-javadoc", "-dev", "plain")):
+                  continue
+              if p.endswith(".jar"):
+                  shutil.copy2(p, os.path.join("dist/out", name))
+                  print("Collected:", name)
+          EOF
+          ls -lh dist/out/ || true
+
+      - name: Upload Fabric client artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/out/*.jar
+          if-no-files-found: warn
+
+  # ---------------------------------------------------------------------------
+  # 5. Cross-Version Protocol Addons & Libraries (Via* / PackConverter / Floodgate)
+  # ---------------------------------------------------------------------------
+  protocol-addons:
+    name: Build Protocol Addons & Libraries
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+
+      - name: Setup JDK 17 (for ViaAprilFools / ViaRewind)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Switch default JAVA_HOME back to JDK 25
+        run: |
+          JAVA25_HOME=$(dirname $(dirname $(readlink -f $(find /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk -path '*/25.*/x64/bin/javac' | head -n 1))))
+          echo "JAVA_HOME=$JAVA25_HOME" >> "$GITHUB_ENV"
+          echo "$JAVA25_HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Ensure Gradle wrappers are executable
+        run: find modules -name gradlew -exec chmod +x {} +
+
+      - name: Prepare output directory
+        run: mkdir -p dist/addons
+
+      - name: Build PackConverter
+        continue-on-error: true
+        working-directory: modules/PackConverter-master
+        run: ./gradlew build --no-daemon && find . -path '*/build/libs/*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' -exec cp {} ../../dist/addons/ \;
+
+      - name: Build Floodgate API/Core
+        continue-on-error: true
+        working-directory: modules/Floodgate-master
+        run: ./gradlew :api:jar :core:jar --no-daemon && cp api/build/libs/*.jar core/build/libs/*.jar ../../dist/addons/
+
+      - name: Build ViaVersion (1.8-26.4.1)
+        continue-on-error: true
+        working-directory: modules/ViaVersion-master
+        run: ./gradlew build --no-daemon && find universal/build/libs -name '*.jar' ! -name '*-sources.jar' -exec cp {} ../../dist/addons/ \;
+
+      - name: Build ViaBackwards (1.10-26.4.1)
+        continue-on-error: true
+        working-directory: modules/ViaBackwards-master
+        run: ./gradlew build --no-daemon && find universal/build/libs fabric/build/libs -name '*.jar' ! -name '*-sources.jar' ! -name '*-dev*.jar' -exec cp {} ../../dist/addons/ \;
+
+      - name: Build ViaRewind (1.7/1.8-26.4.1)
+        continue-on-error: true
+        working-directory: modules/ViaRewind-master
+        run: ./gradlew build --no-daemon && find . -path '*/build/libs/*.jar' ! -name '*-sources.jar' ! -name '*-dev*.jar' -exec cp {} ../../dist/addons/ \;
+
+      - name: Build ViaAprilFools (snapshots-26.4.1)
+        continue-on-error: true
+        working-directory: modules/ViaAprilFools-main
+        run: ./gradlew build --no-daemon && find . -path '*/build/libs/*.jar' ! -name '*-sources.jar' ! -name '*-dev*.jar' -exec cp {} ../../dist/addons/ \;
+
+      - name: Upload protocol addons & libraries
+        uses: actions/upload-artifact@v4
+        with:
+          name: protocol-addons-and-libraries
+          path: dist/addons/*.jar
+          if-no-files-found: warn
