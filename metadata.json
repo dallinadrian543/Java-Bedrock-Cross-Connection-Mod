@@ -1,0 +1,4 @@
+{
+  "name": "JavaBedrockCrossConnectionNeoForgeMod",
+  "description": "Multi-target Minecraft Java/Bedrock cross-connection NeoForge mod workspace with GitHub Actions build pipeline"
+}
