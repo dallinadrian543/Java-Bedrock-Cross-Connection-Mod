@@ -387,7 +387,15 @@ jobs:
 
       - name: Switch default JAVA_HOME back to JDK 25
         run: |
-          JAVA25_HOME=$(dirname $(dirname $(readlink -f $(find /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk -path '*/25.*/x64/bin/javac' | head -n 1))))
+          JAVA25_HOME="${JAVA_HOME_25_X64:-}"
+          if [ -z "$JAVA25_HOME" ] || [ ! -x "$JAVA25_HOME/bin/javac" ]; then
+            JAVAC25=$(find -L /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk -path '*/25.*/bin/javac' | head -n 1 || true)
+            if [ -z "$JAVAC25" ]; then
+              echo "::error::Could not locate JDK 25 installation"
+              exit 1
+            fi
+            JAVA25_HOME=$(dirname "$(dirname "$(readlink -f "$JAVAC25")")")
+          fi
           echo "JAVA_HOME=$JAVA25_HOME" >> "$GITHUB_ENV"
           echo "$JAVA25_HOME/bin" >> "$GITHUB_PATH"
 

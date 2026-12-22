@@ -130,29 +130,33 @@ abstract class RepositoryUrlValueSource : RepositoryValueSource.Parameterless<St
 val gitBranch = indraGit.branchName().orElse("DEV")
 val gitCommit = indraGit.commit()
 
-val gitCommitName = gitCommit.map { it?.name ?: "0".repeat(40) }
-val gitCommitAbbrev = gitCommit.map { it?.name?.substring(0, 7) ?: "0".repeat(7) }
+val gitCommitName = gitCommit
+    .map { it?.name?.takeIf(String::isNotBlank) ?: "0".repeat(40) }
+    .orElse("0".repeat(40))
+val gitCommitAbbrev = gitCommit
+    .map { it?.name?.takeIf(String::isNotBlank)?.take(7) ?: "0".repeat(7) }
+    .orElse("0".repeat(7))
 
 val gitCommitMessage = indraGit.repositoryValue(CommitMessageValueSource::class.java).orElse("")
-val gitRepositoryUrl = indraGit.repositoryValue(RepositoryUrlValueSource::class.java).orElse("").map {
-    it.replace("git@github.com:", "https://github.com/")
-}
+val gitRepositoryUrl = indraGit.repositoryValue(RepositoryUrlValueSource::class.java)
+    .map { it.replace("git@github.com:", "https://github.com/") }
+    .orElse("")
 
 val gitRepositoryIsDev = gitBranch.zip(gitRepositoryUrl) { branch, repo ->
     isDevBuild(branch, repo)
-}
+}.orElse(true)
 
 val gitVersion = gitBranch.zip(gitCommitAbbrev) { branch, commit ->
     "git-${branch}-${commit}"
-}
+}.orElse("git-DEV-0000000")
 
 val projectVersionProvider = gitRepositoryIsDev.map { isDev ->
     if (isDev) project.version.toString() else projectVersion(project).toString()
-}
+}.orElse(project.version.toString())
 
 val finalVersion = projectVersionProvider.zip(gitVersion) { projVer, gitVer ->
     "$projVer ($gitVer)"
-}
+}.orElse("${project.version} (git-DEV-0000000)")
 
 val buildNumber = provider { buildNumber().toString() }
 
@@ -235,7 +239,7 @@ sourceSets {
                 property("branch", gitBranch)
                 property("commit", gitCommitName)
                 property("repository", gitRepositoryUrl)
-                property("devVersion", gitRepositoryIsDev.map { it.toString() })
+                property("devVersion", gitRepositoryIsDev.map { it.toString() }.orElse("true"))
             }
         }
     }

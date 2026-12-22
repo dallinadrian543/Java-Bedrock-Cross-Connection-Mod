@@ -1,6 +1,6 @@
 plugins {
     java
-    id("net.neoforged.moddev") version (property("moddev_version") as String)
+    id("net.neoforged.moddev") version "2.0.148"
 }
 
 val modId = property("mod_id") as String
