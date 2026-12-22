@@ -1,7 +1,7 @@
 pluginManagement {
     repositories {
-        mavenCentral()
         gradlePluginPortal()
+        mavenCentral()
         maven("https://maven.fabricmc.net/")
     }
 
@@ -11,10 +11,6 @@ pluginManagement {
         id("com.github.ben-manes.versions") version "0.67.0"
         id("me.modmuss50.mod-publish-plugin") version "2.2.1"
     }
-}
-
-plugins {
-    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
 rootProject.name = "ViaFabric"

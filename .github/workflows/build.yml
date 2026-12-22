@@ -33,7 +33,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Validate & package bedrock-pack into .zip
         run: |
@@ -41,7 +41,7 @@ jobs:
           ls -lh dist/bedrock/
 
       - name: Upload Bedrock resource pack (.zip)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bedrock-resource-pack-zip
           path: dist/bedrock/*.zip
@@ -58,22 +58,22 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Download Bedrock resource pack (.zip) to embed in server JAR
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: bedrock-resource-pack-zip
           path: server-neoforge/libs/packs
 
       - name: Setup JDK 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '25'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '9.8.0'
 
@@ -119,7 +119,7 @@ jobs:
 
       - name: Build ThirdPartyCosmetics extension
         working-directory: modules/ThirdPartyCosmetics-master
-        run: ./gradlew jar --no-daemon --stacktrace
+        run: gradle jar --no-daemon --stacktrace
 
       - name: Stage ThirdPartyCosmetics
         run: |
@@ -130,7 +130,7 @@ jobs:
         id: geyserconnect
         continue-on-error: true
         working-directory: modules/GeyserConnect-master
-        run: ./gradlew jar --no-daemon --stacktrace
+        run: gradle jar --no-daemon --stacktrace
 
       - name: Stage GeyserConnect (if built)
         if: steps.geyserconnect.outcome == 'success'
@@ -181,14 +181,14 @@ jobs:
           jar tf server-neoforge/build/libs/JavaBedrockCrossConnection-Server-NeoForge-*.jar | grep -E "META-INF/(neoforge.mods.toml|jarjar/)|assets/crossconnect/(extensions|packs)"
 
       - name: Upload combined NeoForge Server JAR
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: neoforge-server-mc26.3
           path: server-neoforge/build/libs/JavaBedrockCrossConnection-Server-NeoForge-*.jar
           if-no-files-found: error
 
       - name: Upload individual server JARs & extensions
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: neoforge-server-individual-mc26.3
           path: dist/server-individual/*.jar
@@ -214,16 +214,16 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup JDK 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '25'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '9.8.0'
 
@@ -261,7 +261,7 @@ jobs:
           find modules/Connector-26.2.x/build/libs -maxdepth 1 -name '*.jar' ! -name '*-sources.jar' -exec cp {} dist/out/ \;
 
       - name: Upload NeoForge client JAR(s)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact }}
           path: dist/out/*.jar
@@ -323,10 +323,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup JDK 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '25'
@@ -355,7 +355,7 @@ jobs:
           ls -lh dist/out/ || true
 
       - name: Upload Fabric client artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact }}
           path: dist/out/*.jar
@@ -371,16 +371,16 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup JDK 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '25'
 
       - name: Setup JDK 17 (for ViaAprilFools / ViaRewind)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -436,7 +436,7 @@ jobs:
         run: ./gradlew build --no-daemon && find . -path '*/build/libs/*.jar' ! -name '*-sources.jar' ! -name '*-dev*.jar' -exec cp {} ../../dist/addons/ \;
 
       - name: Upload protocol addons & libraries
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: protocol-addons-and-libraries
           path: dist/addons/*.jar
