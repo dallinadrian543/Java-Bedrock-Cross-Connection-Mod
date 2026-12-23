@@ -1,4 +1,4 @@
-# JavaBedrockCrossConnectionNeoForgeMod
+# Java/Bedrock Cross-Connection Mod
 
 Multi-target Minecraft Java/Bedrock cross-connection repository built automatically with **GitHub Actions**. Produces a unified **NeoForge server mod**, **multiple NeoForge & Fabric client mods**, **cross-version ViaVersion protocol addons**, and a **Bedrock resource pack `.zip`** so Bedrock, NeoForge, and Fabric clients can all connect to the same server.
 
