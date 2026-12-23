@@ -1,8 +1,0 @@
-{
-  "schema": "1",
-  "id": "connector",
-  "platforms": {
-    "curseforge": "sinytra-connector",
-    "modrinth": "connector"
-  }
-}

@@ -40,8 +40,19 @@ function listDirs(relPath) {
   }
 }
 
+function listModulesFromGitmodules() {
+  const raw = safeRead('.gitmodules');
+  const names = [];
+  for (const line of raw.split(/\r?\n/)) {
+    const match = line.match(/^\s*path\s*=\s*modules\/(.+?)\s*$/);
+    if (match) names.push(match[1]);
+  }
+  return names.sort();
+}
+
 function renderPage() {
-  const modules = listDirs('modules');
+  const checkedOutModules = listDirs('modules');
+  const modules = checkedOutModules.length > 0 ? checkedOutModules : listModulesFromGitmodules();
   const packManifestRaw = safeRead('bedrock-pack/manifest.json');
   let packVersion = '1.0.0';
   let minEngine = '1.21.0';

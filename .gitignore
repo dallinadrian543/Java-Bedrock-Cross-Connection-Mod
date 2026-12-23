@@ -1,0 +1,12 @@
+# Upstream submodule working trees (fetched recursively from .gitmodules during CI/setup)
+/modules/*
+
+# Build outputs & local caches
+dist/
+build/
+.gradle/
+**/build/
+**/.gradle/
+server-neoforge/libs/
+client-neoforge/libs/
+node_modules/
