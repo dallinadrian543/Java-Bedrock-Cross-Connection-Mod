@@ -1,3 +1,60 @@
-[submodule "Geyser-master"]
-	path = Geyser-master
+[submodule "modules/Connector-26.2.x"]
+	path = modules/Connector-26.2.x
+	url = https://github.com/Sinytra/Connector.git
+	branch = 26.2.x
+[submodule "modules/EmoteOffhandExtension-master"]
+	path = modules/EmoteOffhandExtension-master
+	url = https://github.com/GeyserMC/EmoteOffhandExtension.git
+	branch = master
+[submodule "modules/Floodgate-master"]
+	path = modules/Floodgate-master
+	url = https://github.com/GeyserMC/Floodgate.git
+	branch = master
+[submodule "modules/Geyser-master"]
+	path = modules/Geyser-master
 	url = https://github.com/GeyserMC/Geyser.git
+	branch = master
+[submodule "modules/GeyserConnect-master"]
+	path = modules/GeyserConnect-master
+	url = https://github.com/GeyserMC/GeyserConnect.git
+	branch = master
+[submodule "modules/Hydraulic-master"]
+	path = modules/Hydraulic-master
+	url = https://github.com/GeyserMC/Hydraulic.git
+	branch = master
+[submodule "modules/PackConverter-master"]
+	path = modules/PackConverter-master
+	url = https://github.com/GeyserMC/PackConverter.git
+	branch = master
+[submodule "modules/Rainbow-master"]
+	path = modules/Rainbow-master
+	url = https://github.com/GeyserMC/Rainbow.git
+	branch = master
+[submodule "modules/ThirdPartyCosmetics-master"]
+	path = modules/ThirdPartyCosmetics-master
+	url = https://github.com/GeyserMC/ThirdPartyCosmetics.git
+	branch = master
+[submodule "modules/ViaAprilFools-main"]
+	path = modules/ViaAprilFools-main
+	url = https://github.com/ViaVersion/ViaAprilFools.git
+	branch = main
+[submodule "modules/ViaBackwards-master"]
+	path = modules/ViaBackwards-master
+	url = https://github.com/ViaVersion/ViaBackwards.git
+	branch = master
+[submodule "modules/ViaFabric-ver-26.x"]
+	path = modules/ViaFabric-ver-26.x
+	url = https://github.com/ViaVersion/ViaFabric.git
+	branch = ver/26.x
+[submodule "modules/ViaFabricPlus-ver-26.4"]
+	path = modules/ViaFabricPlus-ver-26.4
+	url = https://github.com/ViaVersion/ViaFabricPlus.git
+	branch = ver/26.4
+[submodule "modules/ViaRewind-master"]
+	path = modules/ViaRewind-master
+	url = https://github.com/ViaVersion/ViaRewind.git
+	branch = master
+[submodule "modules/ViaVersion-master"]
+	path = modules/ViaVersion-master
+	url = https://github.com/ViaVersion/ViaVersion.git
+	branch = master

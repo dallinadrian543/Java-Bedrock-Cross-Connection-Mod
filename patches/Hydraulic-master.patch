@@ -1,0 +1,13 @@
+diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
+index f154577..f13a2dc 100644
+--- a/gradle/libs.versions.toml
++++ b/gradle/libs.versions.toml
+@@ -24,7 +24,7 @@ fabric-loader = "0.20.0"
+ fabric-api = "0.170.0+26.3"
+ 
+ # NeoForge
+-neoforge-version = "26.3.0.77"
++neoforge-version = "26.3.0.119"
+ 
+ [libraries]
+ junit-bom = { group = "org.junit", name = "junit-bom", version.ref = "junit" }

@@ -1,0 +1,81 @@
+diff --git a/build.gradle b/build.gradle
+index 1a127f7..1db8f5f 100644
+--- a/build.gradle
++++ b/build.gradle
+@@ -8,7 +8,7 @@ group 'org.geysermc.extension.connect'
+ version '1.0.0'
+ 
+ repositories {
+-//    mavenLocal()
++    mavenLocal()
+     mavenCentral()
+     maven {
+         url 'https://repo.opencollab.dev/main'
+@@ -53,8 +53,8 @@ test {
+ }
+ 
+ java {
+-    sourceCompatibility = JavaVersion.VERSION_17
+-    targetCompatibility = JavaVersion.VERSION_17
++    sourceCompatibility = JavaVersion.VERSION_21
++    targetCompatibility = JavaVersion.VERSION_21
+ }
+ 
+ tasks.getByName("modrinth") {
+@@ -70,7 +70,7 @@ modrinth {
+     versionNumber = versionDisplay
+     versionType = "release"
+     changelog = System.getenv("CHANGELOG") ?: ""
+-    gameVersions.addAll(["1.21.10"])
++    gameVersions.addAll(["26.3"])
+     loaders.addAll(["geyser"])
+     failSilently = true
+ 
+diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
+index bc7a6ac..8bc8b32 100644
+--- a/gradle/libs.versions.toml
++++ b/gradle/libs.versions.toml
+@@ -1,5 +1,5 @@
+ [versions]
+-geyser = "2.9.2-SNAPSHOT"
++geyser = "2.12.2-SNAPSHOT"
+ sqlite = "3.49.1.0"
+ mysql = "9.2.0"
+ yamlConfigurate = "4.2.0-GeyserMC-20251111.004649-11"
+diff --git a/gradle/wrapper/gradle-wrapper.properties b/gradle/wrapper/gradle-wrapper.properties
+index 94113f2..37f78a6 100644
+--- a/gradle/wrapper/gradle-wrapper.properties
++++ b/gradle/wrapper/gradle-wrapper.properties
+@@ -1,6 +1,6 @@
+ distributionBase=GRADLE_USER_HOME
+ distributionPath=wrapper/dists
+-distributionUrl=https\://services.gradle.org/distributions/gradle-8.11-bin.zip
++distributionUrl=https\://services.gradle.org/distributions/gradle-9.3.1-bin.zip
+ networkTimeout=10000
+ validateDistributionUrl=true
+ zipStoreBase=GRADLE_USER_HOME
+diff --git a/src/main/java/org/geysermc/extension/connect/PacketHandler.java b/src/main/java/org/geysermc/extension/connect/PacketHandler.java
+index caac0e8..4f96dfc 100644
+--- a/src/main/java/org/geysermc/extension/connect/PacketHandler.java
++++ b/src/main/java/org/geysermc/extension/connect/PacketHandler.java
+@@ -39,7 +39,7 @@ import org.geysermc.extension.connect.utils.Server;
+ import org.geysermc.extension.connect.utils.ServerManager;
+ import org.geysermc.extension.connect.utils.Utils;
+ import org.geysermc.geyser.entity.attribute.GeyserAttributeType;
+-import org.geysermc.geyser.network.UpstreamPacketHandler;
++import org.geysermc.geyser.network.bedrock.UpstreamPacketHandler;
+ import org.geysermc.geyser.session.GeyserSession;
+ import org.geysermc.geyser.util.DimensionUtils;
+ 
+diff --git a/src/main/resources/extension.yml b/src/main/resources/extension.yml
+index 12be7c6..f8fb903 100644
+--- a/src/main/resources/extension.yml
++++ b/src/main/resources/extension.yml
+@@ -1,6 +1,6 @@
+ id: geyserconnect
+ name: GeyserConnect
+ main: org.geysermc.extension.connect.GeyserConnect
+-api: 2.9.2
++api: 2.12.2
+ version: 1.0.0
+ authors: [rtm516]

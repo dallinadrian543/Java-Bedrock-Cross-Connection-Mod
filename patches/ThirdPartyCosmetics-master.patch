@@ -1,0 +1,66 @@
+diff --git a/build.gradle b/build.gradle
+index a143d9c..ba7de09 100644
+--- a/build.gradle
++++ b/build.gradle
+@@ -8,7 +8,7 @@ group 'org.geysermc.extension.thirdpartycosmetics'
+ version '1.0.0'
+ 
+ repositories {
+-//    mavenLocal()
++    mavenLocal()
+     mavenCentral()
+     maven {
+         url 'https://repo.opencollab.dev/main'
+@@ -21,7 +21,7 @@ dependencies {
+ 
+     compileOnly 'com.google.code.gson:gson:2.3.1'
+ 
+-    compileOnly 'org.geysermc.geyser:api:2.4.1-SNAPSHOT'
++    compileOnly 'org.geysermc.geyser:api:2.12.2-SNAPSHOT'
+ }
+ 
+ jar {
+@@ -39,8 +39,8 @@ test {
+ }
+ 
+ java {
+-    sourceCompatibility = JavaVersion.VERSION_17
+-    targetCompatibility = JavaVersion.VERSION_17
++    sourceCompatibility = JavaVersion.VERSION_21
++    targetCompatibility = JavaVersion.VERSION_21
+ }
+ 
+ tasks.getByName("modrinth") {
+@@ -56,7 +56,7 @@ modrinth {
+     versionNumber = versionDisplay
+     versionType = "release"
+     changelog = System.getenv("CHANGELOG") ?: ""
+-    gameVersions.addAll(["1.21.10"])
++    gameVersions.addAll(["26.3"])
+     loaders.addAll(["geyser"])
+     failSilently = true
+ 
+diff --git a/gradle/wrapper/gradle-wrapper.properties b/gradle/wrapper/gradle-wrapper.properties
+index b82aa23..37f78a6 100644
+--- a/gradle/wrapper/gradle-wrapper.properties
++++ b/gradle/wrapper/gradle-wrapper.properties
+@@ -1,6 +1,6 @@
+ distributionBase=GRADLE_USER_HOME
+ distributionPath=wrapper/dists
+-distributionUrl=https\://services.gradle.org/distributions/gradle-8.7-bin.zip
++distributionUrl=https\://services.gradle.org/distributions/gradle-9.3.1-bin.zip
+ networkTimeout=10000
+ validateDistributionUrl=true
+ zipStoreBase=GRADLE_USER_HOME
+diff --git a/src/main/resources/extension.yml b/src/main/resources/extension.yml
+index 48964d0..04845f0 100644
+--- a/src/main/resources/extension.yml
++++ b/src/main/resources/extension.yml
+@@ -1,6 +1,6 @@
+ id: thirdpartycosmetics
+ name: ThirdPartyCosmetics
+ main: org.geysermc.extension.thirdpartycosmetics.ThirdPartyCosmetics
+-api: 2.4.1
++api: 2.12.2
+ version: 1.0.0
+ authors: [rtm516]

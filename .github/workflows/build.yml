@@ -59,6 +59,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Apply compatibility patches to submodules
+        run: bash scripts/apply_patches.sh
 
       - name: Download Bedrock resource pack (.zip) to embed in server JAR
         uses: actions/download-artifact@v8
@@ -215,6 +220,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Apply compatibility patches to submodules
+        run: bash scripts/apply_patches.sh
 
       - name: Setup JDK 25
         uses: actions/setup-java@v6
@@ -324,6 +334,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Apply compatibility patches to submodules
+        run: bash scripts/apply_patches.sh
 
       - name: Setup JDK 25
         uses: actions/setup-java@v6
@@ -372,6 +387,11 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Apply compatibility patches to submodules
+        run: bash scripts/apply_patches.sh
 
       - name: Setup JDK 25
         uses: actions/setup-java@v6

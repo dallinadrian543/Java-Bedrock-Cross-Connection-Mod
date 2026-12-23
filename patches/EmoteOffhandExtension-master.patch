@@ -1,0 +1,40 @@
+diff --git a/build.gradle.kts b/build.gradle.kts
+index dacc68a..0381641 100644
+--- a/build.gradle.kts
++++ b/build.gradle.kts
+@@ -3,12 +3,13 @@ plugins {
+ }
+ 
+ repositories {
++    mavenLocal()
+     mavenCentral()
+     maven("https://repo.opencollab.dev/main")
+ }
+ 
+ dependencies {
+-    compileOnly("org.geysermc.geyser:api:2.9.3-SNAPSHOT")
++    compileOnly("org.geysermc.geyser:api:2.12.2-SNAPSHOT")
+ }
+ 
+ tasks {
+@@ -25,6 +26,6 @@ tasks {
+ }
+ 
+ java {
+-    sourceCompatibility = JavaVersion.VERSION_17
+-    targetCompatibility = JavaVersion.VERSION_17
++    sourceCompatibility = JavaVersion.VERSION_21
++    targetCompatibility = JavaVersion.VERSION_21
+ }
+diff --git a/src/main/resources/extension.yml b/src/main/resources/extension.yml
+index b58f8cf..e4c7c2b 100644
+--- a/src/main/resources/extension.yml
++++ b/src/main/resources/extension.yml
+@@ -1,6 +1,6 @@
+ id: emoteoffhand
+ name: EmoteOffhand
+ main: org.geysermc.extension.emoteoffhand.EmoteOffhand
+-api: 2.9.3
++api: 2.12.2
+ version: 1.0.1
+ authors: [Auri]

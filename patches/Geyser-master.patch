@@ -1,0 +1,82 @@
+diff --git a/core/build.gradle.kts b/core/build.gradle.kts
+index 3117604..939c466 100644
+--- a/core/build.gradle.kts
++++ b/core/build.gradle.kts
+@@ -130,29 +130,33 @@ abstract class RepositoryUrlValueSource : RepositoryValueSource.Parameterless<St
+ val gitBranch = indraGit.branchName().orElse("DEV")
+ val gitCommit = indraGit.commit()
+ 
+-val gitCommitName = gitCommit.map { it?.name ?: "0".repeat(40) }
+-val gitCommitAbbrev = gitCommit.map { it?.name?.substring(0, 7) ?: "0".repeat(7) }
++val gitCommitName = gitCommit
++    .map { it?.name?.takeIf(String::isNotBlank) ?: "0".repeat(40) }
++    .orElse("0".repeat(40))
++val gitCommitAbbrev = gitCommit
++    .map { it?.name?.takeIf(String::isNotBlank)?.take(7) ?: "0".repeat(7) }
++    .orElse("0".repeat(7))
+ 
+ val gitCommitMessage = indraGit.repositoryValue(CommitMessageValueSource::class.java).orElse("")
+-val gitRepositoryUrl = indraGit.repositoryValue(RepositoryUrlValueSource::class.java).orElse("").map {
+-    it.replace("git@github.com:", "https://github.com/")
+-}
++val gitRepositoryUrl = indraGit.repositoryValue(RepositoryUrlValueSource::class.java)
++    .map { it.replace("git@github.com:", "https://github.com/") }
++    .orElse("")
+ 
+ val gitRepositoryIsDev = gitBranch.zip(gitRepositoryUrl) { branch, repo ->
+     isDevBuild(branch, repo)
+-}
++}.orElse(true)
+ 
+ val gitVersion = gitBranch.zip(gitCommitAbbrev) { branch, commit ->
+     "git-${branch}-${commit}"
+-}
++}.orElse("git-DEV-0000000")
+ 
+ val projectVersionProvider = gitRepositoryIsDev.map { isDev ->
+     if (isDev) project.version.toString() else projectVersion(project).toString()
+-}
++}.orElse(project.version.toString())
+ 
+ val finalVersion = projectVersionProvider.zip(gitVersion) { projVer, gitVer ->
+     "$projVer ($gitVer)"
+-}
++}.orElse("${project.version} (git-DEV-0000000)")
+ 
+ val buildNumber = provider { buildNumber().toString() }
+ 
+@@ -235,7 +239,7 @@ sourceSets {
+                 property("branch", gitBranch)
+                 property("commit", gitCommitName)
+                 property("repository", gitRepositoryUrl)
+-                property("devVersion", gitRepositoryIsDev.map { it.toString() })
++                property("devVersion", gitRepositoryIsDev.map { it.toString() }.orElse("true"))
+             }
+         }
+     }
+diff --git a/core/src/main/java/org/geysermc/geyser/network/bedrock/UpstreamPacketHandler.java b/core/src/main/java/org/geysermc/geyser/network/bedrock/UpstreamPacketHandler.java
+index 74c74ad..d8640fa 100644
+--- a/core/src/main/java/org/geysermc/geyser/network/bedrock/UpstreamPacketHandler.java
++++ b/core/src/main/java/org/geysermc/geyser/network/bedrock/UpstreamPacketHandler.java
+@@ -78,7 +78,7 @@ public class UpstreamPacketHandler extends LoggingPacketHandler {
+     private final Set<String> requestedPacks = new HashSet<>();
+     private SessionLoadResourcePacksEventImpl resourcePackLoadEvent;
+ 
+-    UpstreamPacketHandler(GeyserImpl geyser, GeyserSession session) {
++    public UpstreamPacketHandler(GeyserImpl geyser, GeyserSession session) {
+         super(geyser, session);
+     }
+ 
+diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
+index 750182c..8115d1f 100644
+--- a/gradle/libs.versions.toml
++++ b/gradle/libs.versions.toml
+@@ -46,7 +46,7 @@ viaproxy = "3.5.0"
+ fabric-loader = "0.19.5"
+ fabric-api = "0.160.6+26.3"
+ fabric-permissions-api = "0.7.0"
+-neoforge-minecraft = "26.3.0.1-beta"
++neoforge-minecraft = "26.3.0.119"
+ mixin = "0.8.5"
+ mixinextras = "0.5.3"
+ minecraft = "26.3"

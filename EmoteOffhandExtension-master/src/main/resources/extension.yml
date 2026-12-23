@@ -1,6 +1,0 @@
-id: emoteoffhand
-name: EmoteOffhand
-main: org.geysermc.extension.emoteoffhand.EmoteOffhand
-api: 2.12.2
-version: 1.0.1
-authors: [Auri]

@@ -1,0 +1,24 @@
+diff --git a/settings.gradle.kts b/settings.gradle.kts
+index 7d2e8b7..2896281 100644
+--- a/settings.gradle.kts
++++ b/settings.gradle.kts
+@@ -1,7 +1,7 @@
+ pluginManagement {
+     repositories {
+-        mavenCentral()
+         gradlePluginPortal()
++        mavenCentral()
+         maven("https://maven.fabricmc.net/")
+     }
+ 
+@@ -13,10 +13,6 @@ pluginManagement {
+     }
+ }
+ 
+-plugins {
+-    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+-}
+-
+ rootProject.name = "ViaFabric"
+ 
+ include("viafabric-mc26-1")
