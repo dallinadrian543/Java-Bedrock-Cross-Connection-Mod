@@ -1,0 +1,3 @@
+[submodule "Geyser-master"]
+	path = Geyser-master
+	url = https://github.com/GeyserMC/Geyser.git

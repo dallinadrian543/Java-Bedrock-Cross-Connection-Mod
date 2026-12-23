@@ -1,6 +1,0 @@
-{
-  "type": "geyser:java_packet_translator_existence",
-  "flow": "clientbound",
-  "packet": "minecraft:chunk_batch_finished",
-  "protocol": "play"
-}

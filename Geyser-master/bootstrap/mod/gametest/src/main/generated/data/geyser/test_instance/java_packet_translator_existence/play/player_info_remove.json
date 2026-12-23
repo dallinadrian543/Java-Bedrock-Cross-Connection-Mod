@@ -1,6 +1,0 @@
-{
-  "type": "geyser:java_packet_translator_existence",
-  "flow": "clientbound",
-  "packet": "minecraft:player_info_remove",
-  "protocol": "play"
-}
